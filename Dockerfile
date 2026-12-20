@@ -4,7 +4,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /app
 ARG REQUIREMENTS_FILE=requirements.txt
 COPY ${REQUIREMENTS_FILE} requirements.txt
-RUN pip install --no-cache-dir -r requirements.txt \
+RUN apk upgrade --no-cache \
+    && pip install --no-cache-dir -r requirements.txt \
     && addgroup -g 10001 appuser \
     && adduser -D -u 10001 -G appuser appuser
 COPY app/ ./app/
