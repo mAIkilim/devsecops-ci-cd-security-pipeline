@@ -17,7 +17,7 @@ def main():
         Path("app/lab_control.py").write_text(source, encoding="utf-8")
     elif scenario == "dependency":
         with Path("requirements.txt").open("a", encoding="utf-8") as requirements:
-            requirements.write("\nrequests==2.19.1\n")
+            requirements.write("\nurllib3==2.2.1\n")
     elif scenario == "container":
         dockerfile = Path("Dockerfile")
         source = dockerfile.read_text(encoding="utf-8")

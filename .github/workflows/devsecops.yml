@@ -169,3 +169,35 @@ jobs:
           path: reports/
           if-no-files-found: warn
           retention-days: 14
+
+  deployment-smoke-test:
+    needs: security-gate
+    if: ${{ (inputs.scenario || 'clean') == 'clean' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      IMAGE: inventory-lab:${{ github.sha }}
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: approved-image-${{ github.sha }}
+      - name: Verify and deploy the approved image
+        run: |
+          sha256sum -c inventory-image.sha256
+          docker load -i inventory-image.tar.gz
+          docker run -d --name inventory-deployment --read-only --cap-drop ALL \
+            --security-opt no-new-privileges -p 127.0.0.1:8000:8000 "$IMAGE"
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:8000/health; then
+              curl --fail --silent 'http://127.0.0.1:8000/items?name=monitor' | \
+                python -c 'import json,sys; assert json.load(sys.stdin) == {"items":[{"id":2,"name":"monitor"}]}'
+              echo 'Approved image deployed and smoke-tested on a fresh Ubuntu runner.' >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs inventory-deployment
+          exit 1
+      - name: Remove test deployment
+        if: always()
+        run: docker rm -f inventory-deployment || true
