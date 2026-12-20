@@ -55,14 +55,14 @@ python -m unittest discover -s tests -p test_inventory.py -v
 
 ## CI demonstration
 
-After publishing the repository to GitHub, enable Actions and run **DevSecOps Security Gate** from the Actions page. The workflow also runs on pushes and pull requests. Select a scenario with **Run workflow**.
+Run **DevSecOps Security Gate** from the Actions page. The workflow also runs on pushes and pull requests. Select a scenario with **Run workflow**.
 
 | Scenario | Disposable change | Expected result |
 | --- | --- | --- |
 | `clean` | None | All checks pass and the approved image is available, provided the current vulnerability databases report no blocking issues. |
 | `secret` | Generate a dedicated synthetic token | Gitleaks blocks release. |
 | `sql` | Add a function with an interpolated SQL query | Semgrep blocks release. |
-| `dependency` | Add an outdated Requests dependency | pip-audit blocks release. |
+| `dependency` | Add an outdated urllib3 dependency | pip-audit blocks release. |
 | `container` | Add outdated Requests during the image build | Trivy blocks release. |
 | `dast` | Remove the nosniff header after source checks, before the image build | OWASP ZAP blocks release. |
 
@@ -83,18 +83,18 @@ Replace `<commit-sha>` with the tag shown by `docker image ls`. Use `docker rm -
 
 ## Verification status
 
-This repository is a local implementation. The following local checks passed on 20 December 2026:
+The clean pipeline and deployment smoke test passed on 20 December 2026 UTC. All nine local and CI regression tests passed. The initial scans blocked the Debian Bookworm image and then identified four high-severity Alpine package findings. Switching to Alpine and upgrading its OS packages resolved the blocking findings while preserving the severity policy.
 
-- Four database unit tests, including the SQL injection input regression.
-- Python source compilation and Docker Compose configuration validation.
-- Gitleaks TOML parsing and generation of all six disposable scenario variants.
+| Demonstration | Verified result | GitHub Actions evidence |
+| --- | --- | --- |
+| Clean release and deployment | All five scanners passed their gates; nine tests passed; SHA-256 verified and image loaded and smoke-tested on a fresh Ubuntu runner. | [Run 9](https://github.com/mAIkilim/devsecops-ci-cd-security-pipeline/actions/runs/50657952564) |
+| Synthetic secret | Gitleaks reported `synthetic-lab-token` in the disposable control file. | [Run 2](https://github.com/mAIkilim/devsecops-ci-cd-security-pipeline/actions/runs/50656953332) |
+| SQL injection | Semgrep reported `security.python-dynamic-sql`. | [Run 11](https://github.com/mAIkilim/devsecops-ci-cd-security-pipeline/actions/runs/50657972938) |
+| Vulnerable dependency | pip-audit reported vulnerabilities in urllib3 2.2.1. | [Run 12](https://github.com/mAIkilim/devsecops-ci-cd-security-pipeline/actions/runs/50657975186) |
+| Vulnerable container | Trivy reported HIGH CVE-2018-18074 in Requests. | [Run 13](https://github.com/mAIkilim/devsecops-ci-cd-security-pipeline/actions/runs/50657977933) |
+| Missing security header | ZAP reported rule 10021 (missing X-Content-Type-Options), with three instances. | [Run 14](https://github.com/mAIkilim/devsecops-ci-cd-security-pipeline/actions/runs/50657980147) |
 
-The FastAPI integration tests and full scanner pipeline could not run locally because the required Python packages were unavailable and the Docker Engine was stopped. Complete the following demonstrations before citing their results as achievements:
-
-- [ ] Clean GitHub Actions run and approved image artifact.
-- [ ] Five separate positive-control runs, each with a finding from the expected scanner.
-- [ ] Capture actual reports and the CI run URLs.
-- [ ] Load and smoke-test the approved image on an Ubuntu lab host.
+Each positive control blocked release at its intended security scanner. Run 2 used the initial commit; the secret control and Gitleaks rule remained the same. All other verified results are from commit `f4c5f779bfa34165763a296fdb00a4c4ebb77e2d`. The clean report recorded zero HIGH/CRITICAL Trivy findings, zero vulnerable pip-audit dependencies, and ZAP informational alerts only. Reports and the approved image can be downloaded from the workflow artifacts during their retention periods. The Ubuntu deployment was temporary and automatically removed after the smoke test.
 
 Dependency ranges are resolved once per CI run and the exact runtime versions are archived. Tool and base-image tags may change; vulnerability data also changes over time. A newly published advisory or unavailable scanner service can block a previously successful build. Review findings, remediate dependencies or base images, and rerun the gate.
 
