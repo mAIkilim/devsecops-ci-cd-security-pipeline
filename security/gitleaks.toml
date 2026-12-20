@@ -1,0 +1,7 @@
+[extend]
+useDefault = true
+
+[[rules]]
+id = "synthetic-lab-token"
+description = "Synthetic lab credential (demonstration only)"
+regex = '''DEVSECOPS_LAB_[A-Z0-9]{24}'''

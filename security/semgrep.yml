@@ -1,0 +1,28 @@
+rules:
+  - id: python-dynamic-sql
+    languages: [python]
+    severity: ERROR
+    message: Use a parameterized SQL query for user-controlled inputs.
+    metadata:
+      cwe: CWE-89
+    pattern-either:
+      - pattern: $CUR.execute(f"...", ...)
+      - pattern: $CUR.execute($SQL + $INPUT, ...)
+      - pattern: $CUR.execute($SQL % $INPUT, ...)
+      - pattern: $CUR.execute($SQL.format(...), ...)
+  - id: python-shell-true
+    languages: [python]
+    severity: ERROR
+    message: Avoid invoking a shell with subprocess.
+    metadata:
+      cwe: CWE-78
+    pattern-either:
+      - pattern: subprocess.run(..., shell=True, ...)
+      - pattern: subprocess.Popen(..., shell=True, ...)
+  - id: python-eval
+    languages: [python]
+    severity: ERROR
+    message: Avoid executing dynamic Python expressions.
+    metadata:
+      cwe: CWE-95
+    pattern: eval(...)
